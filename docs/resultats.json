@@ -1,0 +1,56 @@
+{
+  "lignes": 1051200,
+  "stations": 60,
+  "arrondissements": 20,
+  "periode": [
+    "2022-01-01",
+    "2023-12-31"
+  ],
+  "heures_de_pluie_pct": 19.5,
+  "occupation_sec_pct": 43.9,
+  "occupation_pluie_pct": 47.2,
+  "effet_pluie_points": 3.3,
+  "arrondissements_effet_positif": 20,
+  "kmeans_k": 3,
+  "kmeans_tailles": [
+    20,
+    20,
+    20
+  ],
+  "kmeans_inertie_k2_k6": {
+    "2": 13.26,
+    "3": 5.87,
+    "4": 4.84,
+    "5": 3.16,
+    "6": 3.21
+  },
+  "kmeans_profils": [
+    "se remplit le soir",
+    "se remplit le matin",
+    "plutôt stable"
+  ],
+  "gbt": {
+    "train": "jusqu'au 30/09/2023 (échantillon de 25 %)",
+    "test": "octobre à décembre 2023",
+    "lignes_test": 132480,
+    "rmse_points": 6.55,
+    "mae_points": 5.19,
+    "r2": 0.847,
+    "naif_meme_heure_veille": {
+      "rmse_points": 8.75,
+      "r2": 0.727
+    },
+    "importance": {
+      "lag_24h": 0.495,
+      "lag_1h": 0.29,
+      "h_cos": 0.069,
+      "h_sin": 0.043,
+      "pluie_mm": 0.039,
+      "weekend": 0.035,
+      "capacite": 0.029,
+      "temp_c": 0.0,
+      "m_cos": 0.0,
+      "m_sin": 0.0
+    }
+  }
+}
