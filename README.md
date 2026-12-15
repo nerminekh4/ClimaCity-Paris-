@@ -1,4 +1,61 @@
-# ClimaCity Paris — Analyse de données de mobilité urbaine avec Apache Spark et PySpark
+# ClimaCity Paris — prévoir l'occupation des Vélib' selon la météo, avec Spark
+
+**En une phrase :** une plateforme de données de bout en bout sous Apache Spark — RDD, DataFrame, Spark SQL et Delta Lake, Structured Streaming, MLlib et MLflow — pour comprendre et prévoir le remplissage des stations Vélib' à Paris en fonction de la météo.
+
+Projet en binôme (Nermine Khadhraoui & Imen Khlifi), module « Traitement de données massives » du Bachelor Data & IA, HETIC.
+
+> **À propos des données.** Les notebooks téléchargent les vraies données (API GBFS Vélib', historique `lovasoa/historique-velib-opendata`, Météo-France) quand Internet est disponible. Le jeu versionné dans `data/` est un **jeu de démonstration généré** au même schéma (`scripts/generer_donnees_demo.py`, voir §4.1), avec un cycle jour/nuit, trois profils de stations et un effet de la pluie construits pour être réalistes. Les résultats ci-dessous portent sur ce jeu : ils montrent que la chaîne retrouve bien ces structures, pas des conclusions sur Paris.
+
+## La chaîne
+
+```mermaid
+flowchart LR
+    A[Relevés Vélib'<br/>CSV.gz horaires] -->|RDD puis DataFrame<br/>nettoyage en 7 étapes| B[Parquet<br/>partitionné année/mois]
+    M[Météo horaire<br/>Paris-Montsouris] -->|jointure broadcast| B
+    B -->|Spark SQL<br/>fenêtres LAG / LEAD| C[(Delta Lake<br/>append · time travel · MERGE)]
+    S[Simulateur de flux<br/>JSON temps réel] -->|Structured Streaming<br/>fenêtres + watermark| C
+    C --> D[MLlib<br/>features cycliques + lags]
+    D --> E[GBT : prévision<br/>du taux d'occupation]
+    D --> F[K-Means : familles<br/>de stations]
+    E & F --> G[MLflow<br/>suivi des essais]
+```
+
+## Résultats
+
+Recalculés par `scripts/resultats.py` (PySpark seul, sans Delta), chiffres dans `docs/resultats.json`.
+
+| | |
+|---|---|
+| Données | **1 051 200** relevés horaires, **60** stations dans les **20** arrondissements, du 1<sup>er</sup> janvier 2022 au 31 décembre 2023 ; il pleut **19,5 %** des heures |
+| Effet de la pluie | occupation moyenne **43,9 %** par temps sec, **47,2 %** sous la pluie (**+3,3 points**), dans les **20 arrondissements sur 20** |
+| Familles de stations | K-Means (k = 3) : **3 groupes de 20 stations** — se remplit le matin, se remplit le soir, plutôt stable. L'inertie chute de 13,26 (k = 2) à 5,87 (k = 3) puis seulement 4,84 (k = 4) : le coude est à 3 |
+| Prévision (GBT) | apprentissage jusqu'au 30 septembre 2023, test sur octobre-décembre 2023 (132 480 lignes) : **RMSE 6,55 points, MAE 5,19, R² 0,847**, contre RMSE 8,75 et R² 0,727 pour la référence naïve « même heure la veille » |
+| Ce qui compte pour le modèle | l'occupation de la veille à la même heure (49,5 %) et celle de l'heure précédente (29 %), puis l'heure de la journée, la pluie et le week-end |
+
+![Occupation heure par heure, par temps sec et sous la pluie](docs/img/occupation-heure-pluie.png)
+
+![Écart d'occupation pluie - sec par arrondissement](docs/img/effet-pluie-arrondissements.png)
+
+![Les trois profils de stations trouvés par K-Means](docs/img/profils-kmeans.png)
+
+![Une semaine de prévision du GBT comparée au réel](docs/img/prevision-gbt.png)
+
+Les notebooks du Jour 1 (`Session_1` et `Session_2`) sont versionnés **avec leurs sorties** : ils ont été exécutés à la suite dans un même noyau, hors ligne (les cellules de téléchargement le signalent, puis les données de `data/` prennent le relais).
+
+### Recalculer les résultats
+
+```bash
+pip install pyspark matplotlib
+python scripts/resultats.py          # environ 3 minutes sur 2 cœurs
+```
+
+## Pile technique
+
+PySpark 3.5 · Spark SQL · Delta Lake 3 · Structured Streaming · MLlib (GBTRegressor, K-Means, CrossValidator) · MLflow · Folium · pandas
+
+---
+
+# Dossier détaillé (rendu du module)
 
 **Module** : Traitement de données massives — Apache Spark / PySpark
 **Projet réalisé par** : Nermine Khadhraoui & Imen Khlifi (binôme)
